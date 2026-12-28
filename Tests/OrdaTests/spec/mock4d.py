@@ -378,9 +378,13 @@ def make_handler(store):
     return Handler
 
 
+class Server(ThreadingHTTPServer):
+    request_queue_size = 128        # the default, 5, refuses some of many simultaneous clients on macOS
+
+
 def serve(port=0, **options):
     store = Store(**options)
-    server = ThreadingHTTPServer(("127.0.0.1", port), make_handler(store))
+    server = Server(("127.0.0.1", port), make_handler(store))
     server.daemon_threads = True
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server, store
