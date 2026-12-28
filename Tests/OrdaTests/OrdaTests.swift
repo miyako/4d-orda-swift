@@ -268,6 +268,31 @@ final class LiveTests: XCTestCase {
         }
     }
 
+    /// The server drops a kept-alive connection without answering: a write must be sent once, and reported.
+    func testLostWrites() async throws {
+        let p = Process(), out = Pipe(), log = Pipe()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+        p.arguments = ["python3", folder.appendingPathComponent("drop.py").path]
+        p.standardOutput = out
+        p.standardError = log
+        try p.run()
+        defer { p.terminate() }
+        let port = String(decoding: out.fileHandleForReading.availableData, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        let writes: [(Connection) async throws -> Void] = [
+            { _ = try await $0.call("write", [1]) },
+            { try await $0.logOut() },
+            { _ = try await $0.upload(Data("data".utf8)) },
+        ]
+        for write in writes {
+            let db = try await Connection(URL(string: "http://127.0.0.1:\(port)")!)
+            _ = try await db.catalog()      // leaves a connection open
+            await assertThrows(.network) { try await write(db) }
+        }
+        p.terminate()
+        let sent = String(decoding: log.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        XCTAssertEqual(sent.components(separatedBy: "POST ").count - 1, writes.count)
+    }
+
     func testFailures() async throws {
         await assertThrows(.network) { try await Connection(URL(string: "http://127.0.0.1:1")!, credentials: henry) }
         await assertThrows(.usage) { try await Connection(URL(string: "http://user:pass@host")!) }
