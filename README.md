@@ -34,10 +34,10 @@ let both = try await rich.intersection(paris)    // also union, subtracting, fil
 - In services, pass a saved session, so that workers share one 4D session and licence. Each server and login gets its
   own file beside the path you give. Keep that folder private: the files are logins. With a saved session, login
   happens at the first request that needs it, not when connecting.
-- The protocol rules, limits and open questions are in `orda-spec`.
+- The protocol rules, limits and open questions are in [`4d-orda-spec`](https://github.com/miyako/4d-orda-spec).
 
 ## Tests
 
     swift test        # also needs python3, for the mock server
 
-`Tests/OrdaTests/spec/` is a copy of `conformance/` from `orda-spec`.
+`Tests/OrdaTests/spec/` is a copy of `conformance/` from [`4d-orda-spec`](https://github.com/miyako/4d-orda-spec).
